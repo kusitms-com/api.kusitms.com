@@ -1,10 +1,12 @@
 package com.kusitms.website.global.auth.jwt;
 
+import com.kusitms.website.domain.user.dto.response.SignInResponse;
 import com.kusitms.website.domain.user.entity.Member;
 import com.kusitms.website.domain.user.entity.MemberAuthority;
 import com.kusitms.website.domain.user.entity.MemberRole;
 import com.kusitms.website.domain.user.entity.MemberStatus;
 import com.kusitms.website.domain.user.repository.MemberRepository;
+import com.kusitms.website.domain.user.service.MemberService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -23,6 +25,7 @@ import java.time.Duration;
 import java.util.Date;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -35,6 +38,7 @@ class JwtTokenProviderTest {
     @Autowired MockMvc mockMvc;
     @Autowired MemberRepository memberRepository;
     @Autowired JwtTokenProvider jwtTokenProvider;
+    @Autowired MemberService memberService;
 
     Member member;
 
@@ -83,6 +87,31 @@ class JwtTokenProviderTest {
                 .andExpect(jsonPath("$.message").value("액세스 토큰이 만료되었습니다. 토큰을 재발급해주세요."));
     }
 
+    @Test
+    @DisplayName("만료 시각이 없는 기존 액세스 토큰은 만료된 토큰과 같은 401로 거부된다")
+    void accessTokenWithoutExpirationIsRejected() throws Exception {
+        mockMvc.perform(get("/api/mypage/account")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenWithoutExpiration("access")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(401))
+                .andExpect(jsonPath("$.message").value("액세스 토큰이 만료되었습니다. 토큰을 재발급해주세요."));
+    }
+
+    @Test
+    @DisplayName("만료 시각이 없는 기존 리프레시 토큰은 한 번만 재발급에 쓸 수 있고, 만료가 있는 토큰으로 교체된다")
+    void refreshTokenWithoutExpirationIsReplaced() {
+        String legacyToken = tokenWithoutExpiration("refresh");
+        member.updateRefreshToken(ReflectionTestUtils.invokeMethod(memberService, "hashToken", legacyToken));
+        memberRepository.saveAndFlush(member);
+
+        SignInResponse response = memberService.refreshToken(legacyToken);
+
+        assertValidity(parse(response.getAccessToken()), Duration.ofHours(1));
+        assertValidity(parse(response.getRefreshToken()), Duration.ofDays(7));
+        assertThatThrownBy(() -> memberService.refreshToken(legacyToken))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private void assertValidity(Claims claims, Duration validity) {
         assertThat(claims.getSubject()).isEqualTo(member.getUserId().toString());
         assertThat(claims.getIssuedAt()).isNotNull();
@@ -97,6 +126,16 @@ class JwtTokenProviderTest {
         return Jwts.builder()
                 .setClaims(claims)
                 .setExpiration(new Date(System.currentTimeMillis() - 1000))
+                .signWith(SignatureAlgorithm.HS512, signingKey())
+                .compact();
+    }
+
+    // 만료 시각 누락 버그가 있던 시기에 발급된 토큰과 같은 형태
+    private String tokenWithoutExpiration(String type) {
+        Claims claims = Jwts.claims().setSubject(member.getUserId().toString());
+        claims.put("type", type);
+        return Jwts.builder()
+                .setClaims(claims)
                 .signWith(SignatureAlgorithm.HS512, signingKey())
                 .compact();
     }
