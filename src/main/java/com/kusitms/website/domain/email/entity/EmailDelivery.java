@@ -33,7 +33,7 @@ public class EmailDelivery {
     private Long emailId;
 
     @Column(nullable = false, unique = true)
-    private String unsubscribeToken;
+    private String unsubscribeToken; // 메일에는 아직 수신거부 링크를 넣지 않는다.
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

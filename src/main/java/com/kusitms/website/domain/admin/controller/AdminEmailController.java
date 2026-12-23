@@ -128,7 +128,7 @@ public class AdminEmailController {
     @Operation(
             summary = "모집 알림 메일 테스트 발송",
             description = "입력한 주소 한 곳에만 실제와 같은 메일을 보냅니다. 제목 앞에 `[테스트]`가 붙고 발송 이력에 남지 않습니다. "
-                    + "메일 서버 응답까지 기다리므로 몇 초 걸릴 수 있습니다. 테스트 메일의 수신거부 링크는 동작하지 않습니다."
+                    + "메일 서버 응답까지 기다리므로 몇 초 걸릴 수 있습니다."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "발송 성공 (data 없음)"),

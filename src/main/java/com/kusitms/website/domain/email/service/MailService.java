@@ -40,10 +40,6 @@ public class MailService {
     @Value("${mail.from-name:KUSITMS}")
     private String fromName;
 
-    // 메일의 수신거부 링크에 쓰는 이 API 서버의 외부 주소
-    @Value("${mail.api-base-url:}")
-    private String apiBaseUrl;
-
     @Async
     public void sendApprovalEmail(String toEmail, String name) {
         sendMembershipEmail(toEmail, "[큐시즘] 회원가입이 승인되었습니다",
@@ -68,25 +64,12 @@ public class MailService {
         }
     }
 
-    public void validateUnsubscribeUrl() {
-        if (!StringUtils.hasText(apiBaseUrl)) {
-            throw new IllegalArgumentException("수신거부 링크 주소(API_BASE_URL)가 설정되지 않아 발송할 수 없습니다.");
-        }
-    }
-
     // 발송 결과를 기록해야 하므로 다른 메일과 달리 동기로 보내고 실패를 예외로 알린다.
-    public void sendRecruitEmail(String toEmail, String subject, String content, String buttonText, String buttonUrl,
-                                 String unsubscribeToken) throws MessagingException, IOException {
-        String unsubscribeUrl = apiBaseUrl.trim().replaceAll("/+$", "") + "/api/emails/unsubscribe?token=" + unsubscribeToken;
-        String notice = "홈페이지에서 모집 알림을 신청하신 분께 보내드리는 메일입니다.<br>더 이상 받고 싶지 않다면 <a href=\""
-                + escape(unsubscribeUrl) + "\" style=\"color:#70737C;text-decoration:underline;\">수신거부</a>를 눌러 주세요.";
-        MimeMessage mime = createMessage(toEmail, subject,
-                buildText(content, buttonText, buttonUrl, "수신거부: " + unsubscribeUrl),
-                buildHtml("KUSITMS RECRUITING", subject, content, buttonText, buttonUrl, notice));
-        // 메일 앱의 수신거부 버튼 지원 (RFC 8058)
-        mime.setHeader("List-Unsubscribe", "<" + unsubscribeUrl + ">");
-        mime.setHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
-        mailSender.send(mime);
+    public void sendRecruitEmail(String toEmail, String subject, String content, String buttonText, String buttonUrl)
+            throws MessagingException, IOException {
+        String notice = "홈페이지에서 모집 알림을 신청하신 분께 보내드리는 메일입니다.";
+        mailSender.send(createMessage(toEmail, subject, buildText(content, buttonText, buttonUrl, notice),
+                buildHtml("KUSITMS RECRUITING", subject, content, buttonText, buttonUrl, notice)));
     }
 
     private MimeMessage createMessage(String toEmail, String subject, String text, String html)
@@ -105,9 +88,8 @@ public class MailService {
         return mime;
     }
 
-    // noticeHtml은 이스케이프하지 않고 그대로 넣는다.
     private String buildHtml(String label, String subject, String content, String buttonText, String buttonUrl,
-                             String noticeHtml) throws IOException {
+                             String notice) throws IOException {
         String button = buttonText == null ? "" : "<tr><td class=\"cell\" style=\"padding:32px 40px 0;\">"
                 + "<a href=\"" + escape(buttonUrl) + "\" style=\"display:inline-block;padding:14px 32px;border-radius:999px;"
                 + "background-color:#004BFE;font-size:16px;line-height:24px;font-weight:600;color:#FFFFFF;text-decoration:none;\">"
@@ -118,7 +100,7 @@ public class MailService {
                 "title", escape(subject.replaceFirst("^(\\[[^\\]]*]\\s*)+(?=\\S)", "")),
                 "content", escape(content).replaceAll("\\R", "<br>"),
                 "button", button,
-                "notice", noticeHtml,
+                "notice", notice,
                 "year", String.valueOf(Year.now().getValue()));
         String template = StreamUtils.copyToString(new ClassPathResource("mail/template.html").getInputStream(), StandardCharsets.UTF_8);
         // 본문에 {{...}}가 들어 있어도 다시 치환되지 않도록 한 번에 바꾼다.

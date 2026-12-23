@@ -41,7 +41,6 @@ public class EmailSendService {
         }
         EmailService.validateEmailIds(request.getEmailIds());
         validateMail(request.getSubject(), request.getContent(), request.getButtonText(), request.getButtonUrl());
-        mailService.validateUnsubscribeUrl();
 
         Set<Long> alreadySent = emailDeliveryRepository.findEmailIdsByCardinal(request.getCardinal());
         List<Email> emails = emailRepository.findAllById(new HashSet<>(request.getEmailIds())).stream()
@@ -83,11 +82,9 @@ public class EmailSendService {
     public void sendTest(EmailTestSendRequest request) {
         String to = EmailService.normalize(request.getTo());
         validateMail(request.getSubject(), request.getContent(), request.getButtonText(), request.getButtonUrl());
-        mailService.validateUnsubscribeUrl();
         try {
-            // 저장되지 않은 토큰이라 테스트 메일의 수신거부 링크는 실제로 처리되지 않는다.
             mailService.sendRecruitEmail(to, "[테스트] " + request.getSubject().trim(), request.getContent(),
-                    trimToNull(request.getButtonText()), trimToNull(request.getButtonUrl()), "test");
+                    trimToNull(request.getButtonText()), trimToNull(request.getButtonUrl()));
         } catch (Exception e) {
             log.error("모집 알림 테스트 메일 발송 실패", e);
             throw new IllegalArgumentException("테스트 메일 발송에 실패했습니다. 받는 주소와 메일 서버 설정을 확인해 주세요.");

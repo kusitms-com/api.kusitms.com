@@ -57,7 +57,7 @@ public class EmailSendWorker {
         try {
             EmailSend send = delivery.getEmailSend();
             mailService.sendRecruitEmail(email.get().getEmail(), send.getSubject(), send.getContent(),
-                    send.getButtonText(), send.getButtonUrl(), delivery.getUnsubscribeToken());
+                    send.getButtonText(), send.getButtonUrl());
         } catch (Exception e) {
             // 예외 메시지에 수신 주소가 포함될 수 있어 종류만 남긴다.
             log.error("모집 알림 메일 발송 실패: deliveryId={}, attempt={}, error={}",

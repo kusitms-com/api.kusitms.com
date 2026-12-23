@@ -25,7 +25,6 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -67,7 +66,6 @@ class EmailSendApiTest {
     @Autowired JwtTokenProvider jwtTokenProvider;
     @Autowired EmailSendService emailSendService;
     @Autowired EmailSendWorker worker;
-    @Autowired MailService mailService;
     @MockBean JavaMailSender mailSender;
 
     @BeforeEach
@@ -108,13 +106,11 @@ class EmailSendApiTest {
                 .containsExactly("a@example.com", "b@example.com");
         assertThat(messages.get(0).getSubject()).isEqualTo("35기 모집");
 
-        String token = delivery(0).getUnsubscribeToken();
-        String url = "https://api.example.com/api/emails/unsubscribe?token=" + token;
         MimeMessage message = messages.get(0);
         message.saveChanges();
         MimeMultipart root = (MimeMultipart) message.getContent();
         MimeMultipart alternative = (MimeMultipart) root.getBodyPart(0).getContent();
-        assertThat((String) alternative.getBodyPart(0).getContent()).contains("안녕하세요\n<b>큐시즘</b>", "수신거부: " + url);
+        assertThat((String) alternative.getBodyPart(0).getContent()).contains("안녕하세요\n<b>큐시즘</b>").doesNotContain("수신거부");
         String html = (String) alternative.getBodyPart(1).getContent();
         // 본문에서 참조하는 이미지가 모두 첨부되고, 치환되지 않은 자리가 없어야 한다.
         Set<String> images = new HashSet<>();
@@ -124,9 +120,9 @@ class EmailSendApiTest {
         Set<String> references = Pattern.compile("cid:(\\w+)").matcher(html).results()
                 .map(match -> match.group(1)).collect(Collectors.toSet());
         assertThat(references).hasSize(8).isEqualTo(images);
-        assertThat(html).doesNotContain("{{");
-        assertThat(html).contains("안녕하세요<br>&lt;b&gt;큐시즘&lt;/b&gt;", "recruit?a=1&amp;b=2\"", url);
-        assertThat(messages.get(0).getHeader("List-Unsubscribe")).containsExactly("<" + url + ">");
+        assertThat(html).doesNotContain("{{", "수신거부");
+        assertThat(html).contains("안녕하세요<br>&lt;b&gt;큐시즘&lt;/b&gt;", "recruit?a=1&amp;b=2\"");
+        assertThat(messages.get(0).getHeader("List-Unsubscribe")).isNull();
 
         assertResult(owner, id, "COMPLETED", 2, 2, 0, 0, 0);
         mockMvc.perform(auth(get("/admin/emails/sends"), owner))
@@ -278,22 +274,6 @@ class EmailSendApiTest {
         }
         mockMvc.perform(auth(get("/admin/emails/sends/999999"), owner)).andExpect(status().isNotFound());
         assertThat(emailSendRepository.count()).isZero();
-    }
-
-    @Test
-    @DisplayName("API 외부 주소가 없으면 수신거부 링크를 만들 수 없으므로 발송을 막는다")
-    void requireApiBaseUrl() throws Exception {
-        Member owner = saveMember("owner", MemberAuthority.OWNER);
-        saveEmail("a@example.com");
-        Object original = ReflectionTestUtils.getField(mailService, "apiBaseUrl");
-        ReflectionTestUtils.setField(mailService, "apiBaseUrl", "");
-        try {
-            mockMvc.perform(auth(json(post("/admin/emails/sends"), String.format(BODY, "[1]")), owner))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.message").value(containsString("API_BASE_URL")));
-        } finally {
-            ReflectionTestUtils.setField(mailService, "apiBaseUrl", original);
-        }
     }
 
     @Test
