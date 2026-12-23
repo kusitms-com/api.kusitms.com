@@ -39,11 +39,13 @@ class EmailApiTest {
 
     Member member;
     Member manager;
+    Member owner;
 
     @BeforeEach
     void setUp() {
         member = saveMember("yb", MemberAuthority.MEMBER);
         manager = saveMember("manager", MemberAuthority.MANAGER);
+        owner = saveMember("owner", MemberAuthority.OWNER);
     }
 
     @Test
@@ -89,14 +91,15 @@ class EmailApiTest {
     }
 
     @Test
-    @DisplayName("어드민 목록: 비로그인 401, 학회원 403, 운영진은 최근 등록순으로 조회")
+    @DisplayName("어드민 목록: 비로그인 401, 학회원과 MANAGER 403, OWNER는 최근 등록순으로 조회")
     void adminList() throws Exception {
         emailRepository.saveAndFlush(Email.builder().email("first@example.com").build());
         emailRepository.saveAndFlush(Email.builder().email("second@example.com").build());
 
         mockMvc.perform(get("/admin/emails")).andExpect(status().isUnauthorized());
         mockMvc.perform(auth(get("/admin/emails"), member)).andExpect(status().isForbidden());
-        mockMvc.perform(auth(get("/admin/emails"), manager))
+        mockMvc.perform(auth(get("/admin/emails"), manager)).andExpect(status().isForbidden());
+        mockMvc.perform(auth(get("/admin/emails"), owner))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[0].email").value("second@example.com"))
@@ -111,7 +114,7 @@ class EmailApiTest {
 
         mockMvc.perform(auth(get("/admin/emails/export"), member)).andExpect(status().isForbidden());
 
-        String csv = mockMvc.perform(auth(get("/admin/emails/export"), manager))
+        String csv = mockMvc.perform(auth(get("/admin/emails/export"), owner))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", startsWith("text/csv")))
                 .andExpect(header().string("Content-Disposition", containsString("attachment; filename=\"recruit-emails-")))
@@ -123,18 +126,39 @@ class EmailApiTest {
     }
 
     @Test
-    @DisplayName("삭제: 운영진만 가능, 없는 ID는 404, 삭제 후 다시 등록할 수 있다")
+    @DisplayName("삭제: OWNER만 가능, 없는 ID는 404, 삭제 후 다시 등록할 수 있다")
     void deleteEmail() throws Exception {
         Email email = emailRepository.saveAndFlush(Email.builder().email("bye@example.com").build());
 
         mockMvc.perform(auth(delete("/admin/emails/" + email.getId()), member)).andExpect(status().isForbidden());
-        mockMvc.perform(auth(delete("/admin/emails/" + email.getId()), manager)).andExpect(status().isOk());
-        mockMvc.perform(auth(delete("/admin/emails/" + email.getId()), manager))
+        mockMvc.perform(auth(delete("/admin/emails/" + email.getId()), owner)).andExpect(status().isOk());
+        mockMvc.perform(auth(delete("/admin/emails/" + email.getId()), owner))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("존재하지 않는 이메일입니다."));
 
         mockMvc.perform(post("/api/emails").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"bye@example.com\"}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("일괄 삭제: 선택한 이메일만 지우고 이미 삭제된 ID는 무시하며, 빈 선택은 400")
+    void deleteEmails() throws Exception {
+        Email first = emailRepository.saveAndFlush(Email.builder().email("first@example.com").build());
+        Email second = emailRepository.saveAndFlush(Email.builder().email("second@example.com").build());
+        emailRepository.saveAndFlush(Email.builder().email("keep@example.com").build());
+        String body = "{\"emailIds\":[" + first.getId() + "," + second.getId() + ",999999]}";
+
+        mockMvc.perform(auth(delete("/admin/emails").contentType(MediaType.APPLICATION_JSON).content(body), manager))
+                .andExpect(status().isForbidden());
+        for (String invalid : new String[]{"{}", "{\"emailIds\":[]}", "{\"emailIds\":[null]}"}) {
+            mockMvc.perform(auth(delete("/admin/emails").contentType(MediaType.APPLICATION_JSON).content(invalid), owner))
+                    .andExpect(status().isBadRequest());
+        }
+        assertThat(emailRepository.count()).isEqualTo(3);
+
+        mockMvc.perform(auth(delete("/admin/emails").contentType(MediaType.APPLICATION_JSON).content(body), owner))
+                .andExpect(status().isOk());
+        assertThat(emailRepository.findAll()).extracting(Email::getEmail).containsExactly("keep@example.com");
     }
 
     private Member saveMember(String id, MemberAuthority authority) {
