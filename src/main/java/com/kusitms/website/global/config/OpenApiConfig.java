@@ -25,7 +25,7 @@ public class OpenApiConfig {
                         "- accessToken 만료 시 `POST /api/auth/refresh`로 재발급합니다.",
                         "",
                         "### 권한",
-                        "- `/admin/**`: MANAGER 이상, `/admin/owner/**`: OWNER만 호출할 수 있습니다.",
+                        "- `/admin/**`: MANAGER 이상, `/admin/owner/**`와 `/admin/emails/**`: OWNER만 호출할 수 있습니다.",
                         "- 권한은 로그인 응답의 `authority`(MEMBER/MANAGER/OWNER)로 확인합니다.",
                         "",
                         "### 응답 형식",

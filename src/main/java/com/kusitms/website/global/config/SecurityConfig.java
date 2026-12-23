@@ -69,8 +69,8 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http.authorizeRequests()
                 .antMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                // 어드민: 권한 조정은 OWNER, 나머지 어드민 기능은 MANAGER 이상
-                .antMatchers("/admin/owner/**").hasRole("OWNER")
+                // 어드민: 권한 조정과 모집 알림 메일(개인정보)은 OWNER, 나머지 어드민 기능은 MANAGER 이상
+                .antMatchers("/admin/owner/**", "/admin/emails/**").hasRole("OWNER")
                 .antMatchers("/admin/**").hasRole("MANAGER")
                 // 로그인한 학회원만 사용하는 API
                 .antMatchers("/api/mypage/**", "/api/chat/**", "/api/auth/logout").authenticated()
