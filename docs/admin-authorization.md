@@ -40,6 +40,7 @@ ROLE_OWNER > ROLE_MANAGER > ROLE_MEMBER
 | 공개 API (`/api/**` 중 permitAll 대상) | ✅ | ✅ | ✅ |
 | 로그인 필요 API (`/api/mypage/**`, `/api/chat/**`, `/api/auth/logout`) | ✅ | ✅ | ✅ |
 | 어드민 콘텐츠·회원 관리 (`/admin/**`) | ❌ 403 | ✅ | ✅ |
+| 모집 알림 메일 (`/admin/emails/**`) | ❌ 403 | ❌ 403 | ✅ |
 | OWNER 전용 API (`/admin/owner/**`) | ❌ 403 | ❌ 403 | ✅ |
 
 OWNER 전용 API에는 회원 권한 변경과 현재 기수 변경이 포함됩니다.
@@ -78,7 +79,7 @@ URL 레벨은 `SecurityConfig`에서 보호합니다.
 
 ```java
 .antMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-.antMatchers("/admin/owner/**").hasRole("OWNER")
+.antMatchers("/admin/owner/**", "/admin/emails/**").hasRole("OWNER")
 .antMatchers("/admin/**").hasRole("MANAGER")
 .antMatchers("/api/mypage/**", "/api/chat/**", "/api/auth/logout").authenticated()
 .antMatchers("/api/**", ...).permitAll()
@@ -92,7 +93,7 @@ URL 레벨은 `SecurityConfig`에서 보호합니다.
 | 컨트롤러 | 어노테이션 |
 |---|---|
 | `AdminController` | `@PreAuthorize("hasRole('MANAGER')")` |
-| `OwnerController` | `@PreAuthorize("hasRole('OWNER')")` |
+| `OwnerController`, `AdminEmailController` | `@PreAuthorize("hasRole('OWNER')")` |
 
 ## 4. 권한 변경 API (OWNER 전용)
 

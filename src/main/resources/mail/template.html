@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{title}}</title>
+<style>
+@media (max-width:480px) {
+  .outer { padding:0 !important; }
+  .card { border-radius:0 !important; }
+  .cell { padding-left:24px !important; padding-right:24px !important; }
+  .title { font-size:24px !important; }
+}
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#F4F7FD;font-family:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',Roboto,sans-serif;color:#17171A;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F7FD;"><tr><td class="outer" align="center" style="padding:40px 16px;">
+<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#FFFFFF;border-radius:16px;overflow:hidden;">
+
+  <!-- 상단 -->
+  <tr><td class="cell" style="padding:28px 40px;">
+    <a href="https://www.kusitms.com" style="text-decoration:none;"><img src="cid:logo" width="132" height="24" alt="KUSITMS" style="display:block;border:0;"></a>
+  </td></tr>
+  <tr><td class="cell" bgcolor="#004BFE" style="padding:48px 40px;background-color:#004BFE;">
+    <p style="margin:0 0 12px;font-size:13px;line-height:20px;font-weight:600;letter-spacing:1px;color:#C7D8FF;">{{label}}</p>
+    <h1 class="title" style="margin:0;font-size:28px;line-height:1.4;font-weight:700;color:#FFFFFF;word-break:keep-all;overflow-wrap:anywhere;">{{title}}</h1>
+  </td></tr>
+
+  <!-- 본문 -->
+  <tr><td class="cell" style="padding:40px 40px 0;">
+    <p style="margin:0;font-size:16px;line-height:1.75;color:#333438;word-break:keep-all;overflow-wrap:anywhere;">{{content}}</p>
+  </td></tr>
+  {{button}}
+  <tr><td class="cell" style="padding:40px 40px 32px;">
+    <p style="margin:0;font-size:13px;line-height:20px;color:#70737C;">{{notice}}</p>
+  </td></tr>
+
+  <!-- 푸터: 홈페이지 푸터와 같은 구성. 툴팁은 title 속성으로 보여준다 -->
+  <tr><td class="cell" style="padding:32px 40px 40px;border-top:1px solid #EAEBEE;">
+    <a href="https://www.kusitms.com" style="text-decoration:none;"><img src="cid:logo" width="132" height="24" alt="KUSITMS" style="display:block;border:0;"></a>
+    <p style="margin:24px 0 8px;font-size:14px;line-height:20px;"><a href="https://kusitms-bucket.s3.ap-northeast-2.amazonaws.com/policy/kusitms_34th_policy.pdf" style="font-weight:600;color:#17171A;text-decoration:underline;">학회정관 (PDF)</a></p>
+    <p style="margin:0;font-size:13px;line-height:20px;color:#17171A;">KUSITMS (큐시즘, 한국대학생IT경영학회)<br>© {{year}}.KUSITMS. ALL rights reserved.</p>
+    <p style="margin:24px 0 10px;font-size:14px;line-height:20px;font-weight:600;color:#17171A;">Contact</p>
+    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <td style="padding-right:8px;"><a href="mailto:kusitms@gmail.com" title="kusitms@gmail.com"><img src="cid:mail" width="32" height="32" alt="메일" style="display:block;border:0;"></a></td>
+      <td style="padding-right:8px;"><a href="https://www.instagram.com/kusitms_official/" title="@kusitms_official"><img src="cid:instagram" width="32" height="32" alt="인스타그램" style="display:block;border:0;"></a></td>
+      <td style="padding-right:8px;"><a href="https://www.youtube.com/@KUSITMS_Official" title="@KUSITMS_Official"><img src="cid:youtube" width="32" height="32" alt="유튜브" style="display:block;border:0;"></a></td>
+      <td style="padding-right:8px;"><a href="https://github.com/kusitms-com" title="kusitms-com"><img src="cid:github" width="32" height="32" alt="GitHub" style="display:block;border:0;"></a></td>
+      <td style="padding-right:8px;"><a href="https://blog.naver.com/kusitms28" title="KUSITMS 블로그"><img src="cid:blog" width="32" height="32" alt="네이버 블로그" style="display:block;border:0;"></a></td>
+      <td style="padding-right:8px;"><a href="https://cafe.naver.com/kusitms" title="KUSITMS 카페"><img src="cid:cafe" width="32" height="32" alt="네이버 카페" style="display:block;border:0;"></a></td>
+      <td><a href="https://www.linkedin.com/company/kusitms-official/" title="KUSITMS 링크드인"><img src="cid:linkedin" width="32" height="32" alt="링크드인" style="display:block;border:0;"></a></td>
+    </tr></table>
+  </td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>

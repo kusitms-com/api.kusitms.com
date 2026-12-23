@@ -13,6 +13,7 @@ import javax.persistence.EntityNotFoundException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -31,16 +32,7 @@ public class EmailService {
 
     @Transactional
     public EmailResponse saveEmail(String email) {
-
-        if (email == null || email.trim().isEmpty()) {
-            throw new IllegalArgumentException("이메일은 필수 입력값입니다.");
-        }
-
-        String normalized = email.trim().toLowerCase(Locale.ROOT);
-
-        if (!EMAIL_PATTERN.matcher(normalized).matches()) {
-            throw new IllegalArgumentException("유효하지 않은 이메일 형식입니다.");
-        }
+        String normalized = normalize(email);
 
         if (emailRepository.existsByEmailIgnoreCase(normalized)) {
             throw new IllegalArgumentException(DUPLICATE_MESSAGE);
@@ -87,6 +79,30 @@ public class EmailService {
         Email email = emailRepository.findById(emailId)
                 .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 이메일입니다."));
         emailRepository.delete(email);
+    }
+
+    // 이미 삭제된 ID는 무시한다.
+    @Transactional
+    public void deleteEmails(List<Long> emailIds) {
+        validateEmailIds(emailIds);
+        emailRepository.deleteByEmailIds(emailIds);
+    }
+
+    static void validateEmailIds(List<Long> emailIds) {
+        if (emailIds == null || emailIds.isEmpty() || emailIds.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("이메일을 1개 이상 선택해 주세요.");
+        }
+    }
+
+    static String normalize(String email) {
+        if (email == null || email.trim().isEmpty()) {
+            throw new IllegalArgumentException("이메일은 필수 입력값입니다.");
+        }
+        String normalized = email.trim().toLowerCase(Locale.ROOT);
+        if (!EMAIL_PATTERN.matcher(normalized).matches()) {
+            throw new IllegalArgumentException("유효하지 않은 이메일 형식입니다.");
+        }
+        return normalized;
     }
 
     // 스프레드시트에서 수식으로 해석될 수 있는 값(=, +, -, @로 시작)은 문자열로 취급되게 한다.
