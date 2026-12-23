@@ -1,6 +1,8 @@
 package com.kusitms.website.global.auth.jwt;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import lombok.RequiredArgsConstructor;
@@ -49,19 +51,24 @@ public class JwtTokenProvider {
         Date now = new Date();
 
         return Jwts.builder()
+                // setClaims는 기존 클레임을 통째로 교체하므로 iat, exp보다 먼저 호출해야 한다.
+                .setClaims(claims)
                 .setIssuedAt(now)
                 .setExpiration(new Date(now.getTime() + validity))
-                .setClaims(claims)
                 .signWith(SignatureAlgorithm.HS512, secretKey)
                 .compact();
     }
 
     public Authentication getAuthentication(String token) {
-        Claims claims = Jwts.parser().setSigningKey(secretKey)
-                .parseClaimsJws(token).getBody();
+        Jws<Claims> jws = Jwts.parser().setSigningKey(secretKey).parseClaimsJws(token);
+        Claims claims = jws.getBody();
         String tokenType = claims.get("type", String.class);
         if (!"access".equals(tokenType)) {
             throw new IllegalArgumentException("액세스 토큰이 아닙니다.");
+        }
+        // 과거 버그로 만료 시각 없이 발급된 액세스 토큰은 만료로 처리해 재발급을 유도한다.
+        if (claims.getExpiration() == null) {
+            throw new ExpiredJwtException(jws.getHeader(), claims, "만료 시각이 없는 액세스 토큰입니다.");
         }
         UserDetails userDetails = userDetailsService.loadUserByUsername(claims.getSubject());
         return new UsernamePasswordAuthenticationToken(userDetails, "", userDetails.getAuthorities());
