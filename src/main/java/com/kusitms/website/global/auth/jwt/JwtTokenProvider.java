@@ -49,9 +49,10 @@ public class JwtTokenProvider {
         Date now = new Date();
 
         return Jwts.builder()
+                // setClaims는 기존 클레임을 통째로 교체하므로 iat, exp보다 먼저 호출해야 한다.
+                .setClaims(claims)
                 .setIssuedAt(now)
                 .setExpiration(new Date(now.getTime() + validity))
-                .setClaims(claims)
                 .signWith(SignatureAlgorithm.HS512, secretKey)
                 .compact();
     }
